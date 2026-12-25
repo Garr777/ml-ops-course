@@ -38,7 +38,7 @@ train:
 
 evaluate:
   threshold: 0.26  # max F1 на val
-  min_roc_auc: 0.75
+  min_roc_auc: 0.99
   min_roc_auc_segment: 0.70
   min_segment_size: 200
   tenure_edges: [0, 12, 48, 200]
