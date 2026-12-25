@@ -8,6 +8,7 @@ from sklearn.metrics import roc_curve
 
 from src.config import TARGET, feature_columns, load_params, resolve, save_json
 from src.logging_setup import setup_logging
+from src.segments import segment_metrics, weak_segments
 from src.train import compute_metrics
 
 log = setup_logging()
@@ -32,7 +33,10 @@ def main() -> None:
     metrics = compute_metrics(test_df[TARGET], proba, cfg["threshold"])
 
     gate = cfg["min_roc_auc"]
-    passed = metrics["roc_auc"] >= gate
+    segments = segment_metrics(test_df, proba, cfg)
+    weak = weak_segments(segments, cfg)
+    passed = metrics["roc_auc"] >= gate and not weak
+    save_json({"segments": segments}, "reports/segments.json")
     save_json(
         {
             "metrics": metrics,
@@ -44,8 +48,18 @@ def main() -> None:
     )
     save_json(roc_points(test_df[TARGET], proba), "reports/roc.json")
     log.info("тест (%d строк): %s", len(test_df), {k: round(v, 4) for k, v in metrics.items()})
-    if not passed:
+    if metrics["roc_auc"] < gate:
         log.error("ROC-AUC %.4f ниже порога %.4f", metrics["roc_auc"], gate)
+    for row in weak:
+        log.error(
+            "сегмент %s=%s (%d строк): ROC-AUC %.4f ниже порога %.4f",
+            row["kind"],
+            row["segment"],
+            row["size"],
+            row["roc_auc"],
+            cfg["min_roc_auc_segment"],
+        )
+    if not passed:
         sys.exit(1)
 
 

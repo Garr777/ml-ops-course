@@ -39,6 +39,9 @@ train:
 evaluate:
   threshold: 0.26  # max F1 на val
   min_roc_auc: 0.75
+  min_roc_auc_segment: 0.70
+  min_segment_size: 200
+  tenure_edges: [0, 12, 48, 200]
 
 validate:
   min_rows: 5000
@@ -58,3 +61,6 @@ service:
 
 promotion:
   min_gain: 0.005
+
+monitoring:
+  drift_share: 0.25  # 3 колонки из 11, сдвигаются стабильно: reports/DRIFT.md
