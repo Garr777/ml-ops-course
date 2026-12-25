@@ -24,6 +24,7 @@ from src.service.schemas import (
     Explanation,
     HealthResponse,
     Prediction,
+    ReloadRequest,
     ReloadResponse,
 )
 
@@ -77,18 +78,19 @@ def require_model() -> None:
         raise HTTPException(status_code=503, detail="Модель не загружена")
 
 
-def predict_many(customers: list[Customer]) -> list[Prediction]:
+def predict_many(customers: list[Customer], variant: str) -> list[Prediction]:
     require_model()
+    model, version = holder.variant(variant)
     threshold = settings()["evaluate"]["threshold"]
-    probabilities = holder.model.predict_proba(to_frame(customers))[:, 1]
+    probabilities = model.predict_proba(to_frame(customers))[:, 1]
     for p in probabilities:
-        PROBA.observe(p)
+        PROBA.labels(variant).observe(p)
     return [
         Prediction(
             churn_probability=round(float(p), 6),
             churn=int(p >= threshold),
             threshold=threshold,
-            model_version=holder.version,
+            model_version=version,
         )
         for p in probabilities
     ]
@@ -109,11 +111,11 @@ def metrics() -> Response:
 
 
 @app.post("/reload", response_model=ReloadResponse, tags=["service"])
-def reload_model() -> ReloadResponse:
+def reload_model(request: ReloadRequest | None = None) -> ReloadResponse:
     previous = holder.version
     settings.cache_clear()
     try:
-        holder.load()
+        holder.load(request.canary_share if request else None)
     except Exception as exc:
         log.error("перезагрузка не удалась, остаётся %s: %s", previous, exc)
         raise HTTPException(status_code=503, detail=f"Модель не перезагружена: {exc}") from exc
@@ -123,27 +125,37 @@ def reload_model() -> ReloadResponse:
 
 @app.post("/predict", response_model=Prediction, tags=["inference"])
 def predict(customer: Customer) -> Prediction:
-    with observe("predict"):
-        return predict_many([customer])[0]
+    variant = holder.pick(customer.customer_id)
+    with observe("predict", variant):
+        return predict_many([customer], variant)[0]
 
 
 @app.post("/predict/batch", response_model=BatchPrediction, tags=["inference"])
 def predict_batch(batch: BatchRequest) -> BatchPrediction:
-    with observe("predict_batch"):
-        items = predict_many(batch.items)
+    groups: dict[str, list[int]] = {}
+    for i, customer in enumerate(batch.items):
+        groups.setdefault(holder.pick(customer.customer_id), []).append(i)
+    answers: dict[int, Prediction] = {}
+    for variant, indexes in groups.items():
+        with observe("predict_batch", variant):
+            predictions = predict_many([batch.items[i] for i in indexes], variant)
+        answers.update(zip(indexes, predictions, strict=True))
+    items = [answers[i] for i in range(len(batch.items))]
     return BatchPrediction(items=items, count=len(items))
 
 
 @app.post("/explain", response_model=Explanation, tags=["inference"])
 def explain(customer: Customer) -> Explanation:
-    with observe("explain"):
+    variant = holder.pick(customer.customer_id)
+    with observe("explain", variant):
         require_model()
+        model, version = holder.variant(variant)
         row = to_frame([customer])
-        method, top = explain_row(holder.model, row)
+        method, top = explain_row(model, row)
         return Explanation(
-            churn_probability=round(float(holder.model.predict_proba(row)[0, 1]), 6),
+            churn_probability=round(float(model.predict_proba(row)[0, 1]), 6),
             method=method,
             note=NOTES[method],
             top_features=[Contribution(feature=f, contribution=v) for f, v in top],
-            model_version=holder.version,
+            model_version=version,
         )

@@ -25,6 +25,9 @@ EXAMPLE = {
 class Customer(BaseModel):
     model_config = ConfigDict(json_schema_extra={"example": EXAMPLE})
 
+    customer_id: str | None = Field(
+        None, min_length=1, max_length=64, description="Не признак: нужен для канареечного выката"
+    )
     tenure_months: int = Field(..., ge=0, le=200, description="Стаж клиента в месяцах")
     monthly_charges: float = Field(..., ge=0, le=1000, description="Тариф, руб./мес")
     total_charges: float | None = Field(None, ge=0, description="Списано за всё время, руб.")
@@ -45,6 +48,10 @@ class ModelResponse(BaseModel):
     model_config = ConfigDict(protected_namespaces=())
 
     model_version: str
+
+
+class ReloadRequest(BaseModel):
+    canary_share: float | None = Field(None, ge=0, le=1)
 
 
 class Prediction(ModelResponse):

@@ -24,6 +24,7 @@ htmlcov/
 /reports/*
 !/reports/.gitkeep
 !/reports/*.json
+!/reports/*.jsonl
 !/reports/*.md
 !/reports/*.png
 !/reports/*.html

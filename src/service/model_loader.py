@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from datetime import UTC, datetime
@@ -35,13 +36,22 @@ class ModelHolder:
         self.model = None
         self.version = "not-loaded"
         self.info: dict[str, Any] = {}
+        self.challenger = None
+        self.challenger_version: str | None = None
+        self.canary_share = float(os.getenv("CANARY_SHARE", "0"))
 
     @property
     def loaded(self) -> bool:
         return self.model is not None
 
-    def load(self) -> None:
+    def load(self, canary_share: float | None = None) -> None:
         params = load_params()
+        if canary_share is not None:
+            self.canary_share = canary_share
+        self._load_champion(params)
+        self._load_challenger(params)
+
+    def _load_champion(self, params: dict[str, Any]) -> None:
         if params["mlflow"]["enabled"] and self._try_registry(params):
             return
         self._load_local(params)
@@ -57,6 +67,30 @@ class ModelHolder:
         self.model, self.version, self.info = model, version, info
         log.info("загружена модель %s", version)
         return True
+
+    def _load_challenger(self, params: dict[str, Any]) -> None:
+        self.challenger = self.challenger_version = None
+        if self.canary_share <= 0 or self.info.get("source") != "registry":
+            return
+        alias = params["service"]["challenger_alias"]
+        try:
+            self.challenger, self.challenger_version, _ = self._from_registry(params, alias)
+        except Exception as exc:
+            log.warning("канарейка не загружена (%s), весь трафик идёт на чемпиона", exc)
+            return
+        log.info("канарейка %s получает %.0f%%", self.challenger_version, self.canary_share * 100)
+
+    def pick(self, customer_id: str | None) -> str:
+        if self.challenger is None or customer_id is None:
+            return "champion"
+        bucket = int(hashlib.md5(customer_id.encode()).hexdigest(), 16) % 100
+        return "canary" if bucket < self.canary_share * 100 else "champion"
+
+    def variant(self, name: str) -> tuple[Any, str]:
+        challenger, version = self.challenger, self.challenger_version
+        if name == "canary" and challenger is not None:
+            return challenger, version
+        return self.model, self.version
 
     def _from_registry(self, params: dict[str, Any], alias: str):
         import mlflow
@@ -102,7 +136,12 @@ class ModelHolder:
         log.info("загружена модель %s", self.version)
 
     def details(self) -> dict[str, Any]:
-        return {"model_version": self.version, **self.info}
+        return {
+            "model_version": self.version,
+            **self.info,
+            "challenger": self.challenger_version,
+            "canary_share": self.canary_share if self.challenger is not None else 0.0,
+        }
 
 
 holder = ModelHolder()

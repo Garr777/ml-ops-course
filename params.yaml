@@ -57,6 +57,7 @@ mlflow:
 
 service:
   model_alias: champion
+  challenger_alias: challenger
   model_path: models/model.joblib
 
 promotion:
@@ -64,3 +65,14 @@ promotion:
 
 monitoring:
   drift_share: 0.25  # 3 колонки из 11, сдвигаются стабильно: reports/DRIFT.md
+
+retrain:
+  min_rows: 1000
+  max_missing_share: 0.05
+  holdout_share: 0.5
+  canary_share: 0.1
+  canary_seconds: 60
+  min_canary_requests: 50
+  max_error_share_gain: 0.01
+  max_p95_seconds: 0.3
+  max_p95_ratio: 1.5
