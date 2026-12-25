@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 from typing import Any
@@ -36,6 +37,14 @@ def resolve(relative: str) -> Path:
 def feature_columns(params: dict[str, Any]) -> list:
     f = params["features"]
     return list(f["numeric"]) + list(f["categorical"]) + list(f["binary"])
+
+
+def save_json(payload: Any, relative: str) -> Path:
+    """Единый формат отчётов: UTF-8, отступы, перевод строки в конце файла."""
+    path = resolve(relative)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return path
 
 
 TARGET = "churn"

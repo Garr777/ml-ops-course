@@ -5,17 +5,19 @@
 
 from __future__ import annotations
 
-import json
+import platform
+import subprocess
 from typing import Any
 
 import joblib
+import numpy as np
 import pandas as pd
 from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, f1_score, roc_auc_score
 from sklearn.pipeline import Pipeline
 
-from src.config import TARGET, feature_columns, load_params, resolve
+from src.config import TARGET, feature_columns, load_params, resolve, save_json
 from src.features import build_preprocessor
 from src.logging_setup import setup_logging
 
@@ -45,16 +47,33 @@ def build_pipeline(params: dict[str, Any]) -> Pipeline:
     )
 
 
-def compute_metrics(y_true, proba) -> dict[str, float]:
+def git_sha() -> str:
+    """Короткий хеш текущего коммита. В копии без .git обучение падать не должно."""
+    try:
+        out = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+            cwd=resolve("."),
+        )
+        return out.stdout.strip()
+    except Exception:
+        return "unknown"
+
+
+def compute_metrics(y_true, proba, threshold: float) -> dict[str, float]:
     return {
         "roc_auc": float(roc_auc_score(y_true, proba)),
         "pr_auc": float(average_precision_score(y_true, proba)),
-        "f1": float(f1_score(y_true, proba >= 0.5)),
+        "f1": float(f1_score(y_true, proba >= threshold)),
     }
 
 
 def main() -> None:
     params = load_params()
+    # Страховка: сами модели получают random_state явно.
+    np.random.seed(params["seed"])
     processed = resolve(params["data"]["processed_dir"])
     train_df = pd.read_csv(processed / "train.csv")
     val_df = pd.read_csv(processed / "val.csv")
@@ -62,14 +81,21 @@ def main() -> None:
 
     pipe = build_pipeline(params)
     pipe.fit(train_df[cols], train_df[TARGET])
-    metrics = compute_metrics(val_df[TARGET], pipe.predict_proba(val_df[cols])[:, 1])
+    proba = pipe.predict_proba(val_df[cols])[:, 1]
+    metrics = compute_metrics(val_df[TARGET], proba, params["evaluate"]["threshold"])
 
     for folder in ("models", "reports"):
         resolve(folder).mkdir(parents=True, exist_ok=True)
     joblib.dump(pipe, resolve("models/model.joblib"))
-    with open(resolve("reports/train_metrics.json"), "w", encoding="utf-8") as f:
-        json.dump(metrics, f, indent=2)
-        f.write("\n")
+    save_json(metrics, "reports/train_metrics.json")
+    meta = {
+        "model": params["train"]["model"],
+        "git_sha": git_sha(),
+        "python": platform.python_version(),
+        "features": cols,
+        "metrics": metrics,
+    }
+    save_json(meta, "models/model_meta.json")
     log.info("%s: %s", params["train"]["model"], {k: round(v, 4) for k, v in metrics.items()})
 
 
