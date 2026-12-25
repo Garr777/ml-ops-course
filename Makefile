@@ -1,6 +1,6 @@
 # Будет расти по ходу курса. Правило: команду, которую приходится
 # вспоминать по истории терминала, оформляем целью здесь.
-.PHONY: help install check data prepare train eval test lint pipeline mlflow experiments threshold leaderboard promote serve docker-build docker-run
+.PHONY: help install check data prepare train eval test lint pipeline mlflow experiments threshold leaderboard promote serve docker-build docker-run up up-lite down
 
 PY := python
 
@@ -58,3 +58,14 @@ docker-build:    ## Собрать образ
 
 docker-run:      ## Запустить контейнер
 	docker run --rm -p 8000:8000 -v $(PWD)/models:/app/models:ro churn-service:local
+
+COMPOSE := docker compose -f docker/docker-compose.yml
+
+up:              ## Поднять стенд
+	$(COMPOSE) up -d
+
+up-lite:         ## Поднять облегчённый стенд: api и mlflow на SQLite
+	$(COMPOSE) -f docker/docker-compose.lite.yml up -d
+
+down:            ## Погасить стенд, тома сохранить
+	$(COMPOSE) down
