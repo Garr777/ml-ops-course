@@ -1,0 +1,67 @@
+{
+  "segments": [
+    {
+      "kind": "contract_type",
+      "segment": "month-to-month",
+      "size": 2015,
+      "churn_rate": 0.2813895781637717,
+      "roc_auc": 0.7782990830872967
+    },
+    {
+      "kind": "contract_type",
+      "segment": "one_year",
+      "size": 1095,
+      "churn_rate": 0.15616438356164383,
+      "roc_auc": 0.8038530670109616
+    },
+    {
+      "kind": "contract_type",
+      "segment": "two_year",
+      "size": 890,
+      "churn_rate": 0.09662921348314607,
+      "roc_auc": 0.7932430868911259
+    },
+    {
+      "kind": "internet_service",
+      "segment": "dsl",
+      "size": 1674,
+      "churn_rate": 0.15830346475507767,
+      "roc_auc": 0.8047779101999277
+    },
+    {
+      "kind": "internet_service",
+      "segment": "fiber",
+      "size": 1664,
+      "churn_rate": 0.2980769230769231,
+      "roc_auc": 0.777279882898807
+    },
+    {
+      "kind": "internet_service",
+      "segment": "none",
+      "size": 662,
+      "churn_rate": 0.09516616314199396,
+      "roc_auc": 0.7592813419190714
+    },
+    {
+      "kind": "\u0441\u0442\u0430\u0436",
+      "segment": "13\u201348 \u043c\u0435\u0441.",
+      "size": 2062,
+      "churn_rate": 0.21532492725509214,
+      "roc_auc": 0.7670895555629795
+    },
+    {
+      "kind": "\u0441\u0442\u0430\u0436",
+      "segment": "1\u201312 \u043c\u0435\u0441.",
+      "size": 657,
+      "churn_rate": 0.4200913242009132,
+      "roc_auc": 0.7480314960629922
+    },
+    {
+      "kind": "\u0441\u0442\u0430\u0436",
+      "segment": "49\u2013200 \u043c\u0435\u0441.",
+      "size": 1281,
+      "churn_rate": 0.08118657298985169,
+      "roc_auc": 0.768609894778119
+    }
+  ]
+}

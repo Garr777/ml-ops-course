@@ -58,6 +58,7 @@ stages:
     cmd: python -m src.evaluate
     deps:
       - src/evaluate.py
+      - src/segments.py
       - models/model.joblib
       - data/processed/test.csv
     params:
@@ -65,6 +66,9 @@ stages:
       - evaluate
     metrics:
       - reports/eval_metrics.json:
+          cache: false
+    outs:
+      - reports/segments.json:
           cache: false
     plots:
       - reports/roc.json:

@@ -152,13 +152,24 @@ stages:
       size: 5690
     - path: src/evaluate.py
       hash: md5
-      md5: 604b65e64c3fdd52b2bf9e1e61ba6426
-      size: 1559
+      md5: ee49b1ac6cfe1640415ac34ea8d45587
+      size: 2106
+    - path: src/segments.py
+      hash: md5
+      md5: 156651ab0a1c8869bf78e0ba263ef02d
+      size: 1492
     params:
       params.yaml:
         evaluate:
           threshold: 0.26
           min_roc_auc: 0.75
+          min_roc_auc_segment: 0.7
+          min_segment_size: 200
+          tenure_edges:
+          - 0
+          - 12
+          - 48
+          - 200
         features:
           numeric:
           - tenure_months
@@ -182,3 +193,7 @@ stages:
       hash: md5
       md5: b7056ec4538320376cf6fbde5d1a6d82
       size: 14392
+    - path: reports/segments.json
+      hash: md5
+      md5: 959278158c82d2835b6230efff534536
+      size: 1647

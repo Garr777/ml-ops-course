@@ -1,6 +1,6 @@
 # Будет расти по ходу курса. Правило: команду, которую приходится
 # вспоминать по истории терминала, оформляем целью здесь.
-.PHONY: help install check data prepare train eval test lint pipeline mlflow experiments threshold leaderboard promote serve docker-build docker-run up up-lite down
+.PHONY: help install check data prepare train eval test lint pipeline mlflow experiments threshold leaderboard promote serve docker-build docker-run up up-lite down drift
 
 PY := python
 
@@ -69,3 +69,7 @@ up-lite:         ## Поднять облегчённый стенд: api и mlf
 
 down:            ## Погасить стенд, тома сохранить
 	$(COMPOSE) down
+
+drift:           ## Отчёт о дрейфе
+	$(PY) -m src.data.generate --drift --out data/raw/fresh.csv --n 5000
+	$(PY) -m src.monitoring.drift --current data/raw/fresh.csv
