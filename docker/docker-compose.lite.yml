@@ -1,0 +1,15 @@
+services:
+  mlflow:
+    command: >
+      mlflow server --host 0.0.0.0 --port 5000 --workers 1
+      --backend-store-uri sqlite:///mlflow.db
+    depends_on: !reset {}
+
+  postgres:
+    profiles: ["full"]
+
+  minio:
+    profiles: ["full"]
+
+  minio-init:
+    profiles: ["full"]
