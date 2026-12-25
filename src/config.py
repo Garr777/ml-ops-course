@@ -40,10 +40,14 @@ def feature_columns(params: dict[str, Any]) -> list:
 
 
 def save_json(payload: Any, relative: str) -> Path:
-    """Единый формат отчётов: UTF-8, отступы, перевод строки в конце файла."""
+    """Единый формат отчётов: отступы и перевод строки в конце файла.
+
+    Кириллица экранируется намеренно: файл, где её много, DVC принимает
+    за бинарный и отказывается использовать как metrics.
+    """
     path = resolve(relative)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     return path
 
 

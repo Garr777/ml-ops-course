@@ -25,6 +25,8 @@ htmlcov/
 !/reports/.gitkeep
 !/reports/*.json
 !/reports/*.md
+!/reports/*.png
+!/reports/*.html
 
 # MLflow локальный бэкенд
 mlruns/
@@ -40,3 +42,6 @@ mlflow.db
 .idea/
 .vscode/
 .DS_Store
+
+# Сгенерированные графики DVC
+/dvc_plots/

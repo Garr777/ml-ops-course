@@ -10,12 +10,23 @@ import sys
 
 import joblib
 import pandas as pd
+from sklearn.metrics import roc_curve
 
 from src.config import TARGET, feature_columns, load_params, resolve, save_json
 from src.logging_setup import setup_logging
 from src.train import compute_metrics
 
 log = setup_logging()
+
+
+# 200 точек хватает для графика и не раздувает JSON в Git.
+ROC_POINTS = 200
+
+
+def roc_points(y_true, proba) -> list[dict[str, float]]:
+    fpr, tpr, _ = roc_curve(y_true, proba)
+    step = max(1, len(fpr) // ROC_POINTS)
+    return [{"fpr": float(a), "tpr": float(b)} for a, b in zip(fpr[::step], tpr[::step], strict=True)]
 
 
 def main() -> None:
@@ -38,6 +49,7 @@ def main() -> None:
         },
         "reports/eval_metrics.json",
     )
+    save_json(roc_points(test_df[TARGET], proba), "reports/roc.json")
     log.info("тест (%d строк): %s", len(test_df), {k: round(v, 4) for k, v in metrics.items()})
     if not passed:
         log.error("ROC-AUC %.4f ниже порога %.4f", metrics["roc_auc"], gate)

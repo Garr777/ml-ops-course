@@ -1,6 +1,6 @@
 # Будет расти по ходу курса. Правило: команду, которую приходится
 # вспоминать по истории терминала, оформляем целью здесь.
-.PHONY: help install check data prepare train eval test lint
+.PHONY: help install check data prepare train eval test lint pipeline
 
 PY := python
 
@@ -31,3 +31,6 @@ test:            ## Прогнать тесты
 
 lint:            ## Проверить стиль
 	ruff check src tests
+
+pipeline:        ## Воспроизвести пайплайн
+	dvc repro
