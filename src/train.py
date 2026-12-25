@@ -2,6 +2,7 @@
 
 Запуск: python -m src.train
 """
+
 from __future__ import annotations
 
 import json
@@ -36,10 +37,12 @@ def build_model(params: dict[str, Any]):
 
 
 def build_pipeline(params: dict[str, Any]) -> Pipeline:
-    return Pipeline([
-        ("preprocess", build_preprocessor(params)),
-        ("model", build_model(params)),
-    ])
+    return Pipeline(
+        [
+            ("preprocess", build_preprocessor(params)),
+            ("model", build_model(params)),
+        ]
+    )
 
 
 def compute_metrics(y_true, proba) -> dict[str, float]:

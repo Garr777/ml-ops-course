@@ -2,6 +2,7 @@
 
 Два запуска подряд дают одинаковые файлы: сплит зафиксирован сидом из params.yaml.
 """
+
 from __future__ import annotations
 
 import pandas as pd
@@ -28,9 +29,7 @@ def clean(df: pd.DataFrame) -> pd.DataFrame:
 def split(df: pd.DataFrame, params: dict) -> dict[str, pd.DataFrame]:
     """Сначала отделяем тест, затем валидацию от остатка."""
     d, seed = params["data"], params["seed"]
-    train_val, test = train_test_split(
-        df, test_size=d["test_size"], random_state=seed, stratify=df[TARGET]
-    )
+    train_val, test = train_test_split(df, test_size=d["test_size"], random_state=seed, stratify=df[TARGET])
     # val_size задан в долях от всего датасета, а отделяем от остатка — пересчитываем.
     val_ratio = d["val_size"] / (1.0 - d["test_size"])
     train, val = train_test_split(
