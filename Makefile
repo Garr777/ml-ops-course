@@ -1,6 +1,6 @@
 # Будет расти по ходу курса. Правило: команду, которую приходится
 # вспоминать по истории терминала, оформляем целью здесь.
-.PHONY: help install check data prepare train eval test lint pipeline
+.PHONY: help install check data prepare train eval test lint pipeline mlflow experiments threshold leaderboard
 
 PY := python
 
@@ -30,7 +30,19 @@ test:            ## Прогнать тесты
 	pytest
 
 lint:            ## Проверить стиль
-	ruff check src tests
+	ruff check src tests scripts
 
 pipeline:        ## Воспроизвести пайплайн
 	dvc repro
+
+mlflow:          ## Поднять локальный MLflow на порту 5001
+	mlflow server --host 127.0.0.1 --port 5001 --backend-store-uri sqlite:///mlflow.db --default-artifact-root ./mlartifacts
+
+experiments:     ## Прогнать сетку экспериментов в MLflow
+	$(PY) -m scripts.run_experiments
+
+threshold:       ## Подобрать порог классификации по валидации
+	$(PY) -m src.threshold
+
+leaderboard:     ## Собрать таблицу лидеров из MLflow
+	$(PY) -m scripts.leaderboard

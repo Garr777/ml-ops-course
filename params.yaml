@@ -40,7 +40,7 @@ train:
     max_depth: 3
 
 evaluate:
-  threshold: 0.5
+  threshold: 0.26  # подобран по валидации: make threshold, обоснование в reports/EXPERIMENTS.md
   min_roc_auc: 0.75
 
 validate:
@@ -48,3 +48,11 @@ validate:
   max_missing_share: 0.05
   target_rate: [0.05, 0.60]
   tenure_range: [0, 200]
+
+# Порт 5001: 5000 часто занят (AirPlay на macOS, локальный docker registry).
+# Переменная окружения MLFLOW_TRACKING_URI важнее этого значения.
+mlflow:
+  enabled: true
+  tracking_uri: http://localhost:5001
+  experiment_name: churn
+  registered_model_name: churn-classifier
