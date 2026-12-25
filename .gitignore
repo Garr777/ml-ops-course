@@ -46,3 +46,5 @@ mlflow.db
 /dvc_plots/
 /base/
 /metrics.md
+/.cache/
+/sbom.spdx.json

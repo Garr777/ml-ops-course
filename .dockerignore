@@ -23,3 +23,6 @@ dvc_plots
 .github
 .env
 *.md
+.cache
+.gitlab-ci.yml
+gitlab
