@@ -46,10 +46,17 @@ def main() -> None:
             "name": args.project,
             "visibility": "private",
             "only_allow_merge_if_pipeline_succeeds": True,
+            "auto_devops_enabled": False,
             "remove_source_branch_after_merge": True,
         },
     )
     pid = project["id"]
+    call("DELETE", f"/projects/{pid}/protected_branches/main")
+    call(
+        "POST",
+        f"/projects/{pid}/protected_branches",
+        json={"name": "main", "push_access_level": 0, "merge_access_level": 40},
+    )
     expires = (date.today() + timedelta(days=90)).isoformat()
     bot = call(
         "POST",

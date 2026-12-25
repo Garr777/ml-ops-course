@@ -54,7 +54,7 @@ pipeline:
     paths: [reports/, models/]
     expire_in: 1 week
 
-image:
+build-image:
   stage: image
   image: docker:29-cli
   needs: [pipeline]
