@@ -29,6 +29,7 @@ def root_token() -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Настроить локальный GitLab под проект")
     parser.add_argument("--project", default="churn-mlops")
+    parser.add_argument("--protect", action="store_true", help="защитить main после первого push")
     args = parser.parse_args()
 
     headers = {"PRIVATE-TOKEN": root_token()}
@@ -38,6 +39,17 @@ def main() -> None:
         response = api.request(method, path, **kwargs)
         response.raise_for_status()
         return response.json() if response.content else None
+
+    if args.protect:
+        branches = f"/projects/root%2F{args.project}/protected_branches"
+        api.delete(f"{branches}/main")
+        call(
+            "POST",
+            branches,
+            json={"name": "main", "push_access_level": 0, "merge_access_level": 40},
+        )
+        print("main защищён: изменения только через merge request")
+        return
 
     project = call(
         "POST",
@@ -51,12 +63,6 @@ def main() -> None:
         },
     )
     pid = project["id"]
-    call("DELETE", f"/projects/{pid}/protected_branches/main")
-    call(
-        "POST",
-        f"/projects/{pid}/protected_branches",
-        json={"name": "main", "push_access_level": 0, "merge_access_level": 40},
-    )
     expires = (date.today() + timedelta(days=90)).isoformat()
     bot = call(
         "POST",

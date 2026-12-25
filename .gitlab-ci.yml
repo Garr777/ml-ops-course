@@ -44,6 +44,7 @@ pipeline:
     - scripts/ci_pipeline.sh
     - |
       if [ -n "$CI_MERGE_REQUEST_IID" ]; then
+        rm -rf base && git worktree prune
         git worktree add base "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
         (cd base && ../scripts/ci_pipeline.sh) || echo "метрики main посчитать не удалось"
         python -m scripts.metrics_comment
