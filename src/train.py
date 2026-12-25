@@ -129,7 +129,12 @@ def log_figures(result: TrainResult, threshold: float) -> None:
     plt.close(fig)
 
 
-def log_to_mlflow(params: dict[str, Any], result: TrainResult, register: bool = False) -> None:
+def log_to_mlflow(
+    params: dict[str, Any],
+    result: TrainResult,
+    register: bool = False,
+    tags: dict[str, str] | None = None,
+) -> str | None:
     import mlflow
     import mlflow.sklearn
 
@@ -145,14 +150,16 @@ def log_to_mlflow(params: dict[str, Any], result: TrainResult, register: bool = 
         mlflow.log_metrics(result.metrics)
         mlflow.set_tag("git_sha", git_sha())
         mlflow.set_tag("data_md5", data_md5())
+        mlflow.set_tags(tags or {})
         mlflow.log_artifact(str(PARAMS_PATH))
         log_figures(result, threshold)
-        mlflow.sklearn.log_model(
+        info = mlflow.sklearn.log_model(
             result.pipe,
             artifact_path="model",
             input_example=result.input_example,
             registered_model_name=cfg["registered_model_name"] if register else None,
         )
+    return str(info.registered_model_version) if register else None
 
 
 def main() -> None:

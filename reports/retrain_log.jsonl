@@ -1,0 +1,4 @@
+{"time": "2026-12-25T02:29:55+00:00", "outcome": "skipped", "reason": ["нет дрейфа"], "drifted_columns": []}
+{"time": "2026-12-25T02:30:03+00:00", "outcome": "skipped", "reason": ["строк 499 < 1000"]}
+{"time": "2026-12-25T02:30:23+00:00", "outcome": "rejected", "reason": ["прирост меньше min_gain"], "candidate": "5", "champion": "3", "new_roc_auc": 0.784914, "old_roc_auc": 0.784155, "gain": 0.000759, "min_gain": 0.005, "drifted_columns": ["internet_service", "monthly_charges", "num_support_calls", "total_charges"]}
+{"time": "2026-12-25T02:30:54+00:00", "outcome": "rejected", "reason": ["мало запросов на канарейке: 71"], "candidate": "6", "champion": "3", "new_roc_auc": 0.784914, "old_roc_auc": 0.784155, "gain": 0.000759, "min_gain": 0.0, "drifted_columns": ["internet_service", "monthly_charges", "num_support_calls", "total_charges"]}

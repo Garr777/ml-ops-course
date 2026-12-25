@@ -21,7 +21,7 @@ def client(trained_pipeline):
     patch = pytest.MonkeyPatch()
     patch.setattr(app_module.holder, "model", trained_pipeline)
     patch.setattr(app_module.holder, "version", "test:fixture")
-    patch.setattr(app_module.holder, "load", lambda: None)
+    patch.setattr(app_module.holder, "load", lambda *a: None)
     with TestClient(app_module.app) as c:
         yield c
     patch.undo()
@@ -121,7 +121,7 @@ def test_without_model_returns_503(client, monkeypatch):
 
 def test_metrics_count_requests_and_errors(client, monkeypatch):
     def value(status):
-        labels = {"endpoint": "predict", "status": status}
+        labels = {"endpoint": "predict", "status": status, "variant": "champion"}
         return REGISTRY.get_sample_value("prediction_requests_total", labels) or 0
 
     ok, errors = value("ok"), value("error")
@@ -131,5 +131,26 @@ def test_metrics_count_requests_and_errors(client, monkeypatch):
     assert (value("ok"), value("error")) == (ok + 1, errors + 1)
 
     text = client.get("/metrics").text
-    assert 'prediction_latency_seconds_bucket{endpoint="predict",le="0.3"}' in text
+    assert 'prediction_latency_seconds_bucket{endpoint="predict",le="0.3",variant="champion"}' in text
     assert "model_loaded" in text
+
+
+def test_canary_routing_is_stable_and_proportional(client, trained_pipeline, monkeypatch):
+    holder = app_module.holder
+    monkeypatch.setattr(holder, "challenger", trained_pipeline)
+    monkeypatch.setattr(holder, "challenger_version", "test:canary")
+    monkeypatch.setattr(holder, "canary_share", 0.1)
+    ids = [f"C{i:07d}" for i in range(5000)]
+    first = [holder.pick(i) for i in ids]
+    assert first == [holder.pick(i) for i in ids]
+    assert first.count("canary") / len(ids) == pytest.approx(0.1, abs=0.02)
+    assert holder.pick(None) == "champion"
+
+    lucky = ids[first.index("canary")]
+    usual = ids[first.index("champion")]
+    items = [{**VALID, "customer_id": x} for x in (lucky, usual)]
+    versions = ["test:canary", "test:fixture"]
+    batch = client.post("/predict/batch", json={"items": items}).json()["items"]
+    assert [p["model_version"] for p in batch] == versions
+    single = [client.post("/predict", json=x).json()["model_version"] for x in items]
+    assert single == versions
