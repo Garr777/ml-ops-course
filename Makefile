@@ -1,6 +1,6 @@
 # Будет расти по ходу курса. Правило: команду, которую приходится
 # вспоминать по истории терминала, оформляем целью здесь.
-.PHONY: help install check data prepare train eval test lint pipeline mlflow experiments threshold leaderboard promote
+.PHONY: help install check data prepare train eval test lint pipeline mlflow experiments threshold leaderboard promote serve
 
 PY := python
 
@@ -49,3 +49,6 @@ leaderboard:     ## Собрать таблицу лидеров из MLflow
 
 promote:         ## Промоутнуть последнюю версию, если она лучше чемпиона
 	$(PY) -m scripts.promote
+
+serve:           ## Запустить сервис локально
+	uvicorn src.service.app:app --host 0.0.0.0 --port 8000 --reload --no-access-log
