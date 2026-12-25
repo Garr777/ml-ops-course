@@ -1,0 +1,49 @@
+name: gitlab-local
+
+services:
+  gitlab:
+    image: gitlab/gitlab-ce:latest
+    hostname: gitlab-local
+    ports:
+      - "127.0.0.1:8929:8929"
+      - "127.0.0.1:5050:5050"
+    environment:
+      GITLAB_ROOT_PASSWORD: ${GITLAB_ROOT_PASSWORD:?задайте пароль в gitlab/.env}
+      GITLAB_OMNIBUS_CONFIG: |
+        external_url 'http://localhost:8929'
+        registry_external_url 'http://localhost:5050'
+        gitlab_rails['initial_root_password'] = ENV['GITLAB_ROOT_PASSWORD']
+        gitlab_rails['usage_ping_enabled'] = false
+        puma['worker_processes'] = 0
+        sidekiq['concurrency'] = 5
+        prometheus_monitoring['enable'] = false
+        gitlab_kas['enable'] = false
+    volumes:
+      - config:/etc/gitlab
+      - logs:/var/log/gitlab
+      - data:/var/opt/gitlab
+    shm_size: 256m
+    deploy:
+      resources:
+        limits:
+          memory: 5G
+    networks: [ci]
+
+  runner:
+    image: gitlab/gitlab-runner:latest
+    volumes:
+      - runner:/etc/gitlab-runner
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      - gitlab
+    networks: [ci]
+
+networks:
+  ci:
+    name: gitlab-local-ci
+
+volumes:
+  config:
+  logs:
+  data:
+  runner:

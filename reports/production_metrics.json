@@ -1,0 +1,7 @@
+{
+  "candidate": "7",
+  "champion": "3",
+  "new_roc_auc": 0.784914,
+  "old_roc_auc": 0.784155,
+  "gain": 0.000759
+}

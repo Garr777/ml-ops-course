@@ -43,6 +43,8 @@ def main() -> None:
         experiment_names=[cfg["experiment_name"]],
         order_by=["metrics.roc_auc DESC"],
     )
+    if "tags.source" in runs:
+        runs = runs[runs["tags.source"] != "retrain-flow"]
     if runs.empty:
         raise SystemExit("в MLflow нет прогонов: запустите make experiments")
 
