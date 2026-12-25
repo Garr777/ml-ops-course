@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import itertools
+import logging
 import statistics
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -13,6 +14,7 @@ from src.data.prepare import clean
 
 
 def main() -> None:
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     parser = argparse.ArgumentParser(description="Нагрузить сервис предсказаний")
     parser.add_argument("--url", default="http://localhost:8000")
     parser.add_argument("--seconds", type=float, default=60)
