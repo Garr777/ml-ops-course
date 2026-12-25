@@ -5,6 +5,7 @@ import logging
 
 import pytest
 from fastapi.testclient import TestClient
+from prometheus_client import REGISTRY
 
 from src.config import TARGET
 from src.data.prepare import clean
@@ -116,3 +117,19 @@ def test_without_model_returns_503(client, monkeypatch):
     monkeypatch.setattr(app_module.holder, "model", None)
     assert client.get("/health").json()["status"] == "degraded"
     assert client.post("/predict", json=VALID).status_code == 503
+
+
+def test_metrics_count_requests_and_errors(client, monkeypatch):
+    def value(status):
+        labels = {"endpoint": "predict", "status": status}
+        return REGISTRY.get_sample_value("prediction_requests_total", labels) or 0
+
+    ok, errors = value("ok"), value("error")
+    client.post("/predict", json=VALID)
+    monkeypatch.setattr(app_module.holder, "model", None)
+    client.post("/predict", json=VALID)
+    assert (value("ok"), value("error")) == (ok + 1, errors + 1)
+
+    text = client.get("/metrics").text
+    assert 'prediction_latency_seconds_bucket{endpoint="predict",le="0.3"}' in text
+    assert "model_loaded" in text

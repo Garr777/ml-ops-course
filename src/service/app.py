@@ -6,13 +6,15 @@ from functools import lru_cache
 from typing import Any
 
 import pandas as pd
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from src.config import feature_columns, load_params
 from src.data.prepare import clean
 from src.logging_setup import setup_logging
 from src.service import request_id
 from src.service.explain import NOTES, explain_row
+from src.service.metrics import MODEL_LOADED, PROBA, observe
 from src.service.model_loader import holder
 from src.service.schemas import (
     BatchPrediction,
@@ -40,6 +42,7 @@ async def lifespan(app: FastAPI):
         holder.load()
     except Exception as exc:
         log.error("не удалось загрузить модель: %s", exc)
+    MODEL_LOADED.set(holder.loaded)
     yield
 
 
@@ -78,6 +81,8 @@ def predict_many(customers: list[Customer]) -> list[Prediction]:
     require_model()
     threshold = settings()["evaluate"]["threshold"]
     probabilities = holder.model.predict_proba(to_frame(customers))[:, 1]
+    for p in probabilities:
+        PROBA.observe(p)
     return [
         Prediction(
             churn_probability=round(float(p), 6),
@@ -98,6 +103,11 @@ def health() -> HealthResponse:
     )
 
 
+@app.get("/metrics", tags=["service"])
+def metrics() -> Response:
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+
 @app.post("/reload", response_model=ReloadResponse, tags=["service"])
 def reload_model() -> ReloadResponse:
     previous = holder.version
@@ -107,29 +117,33 @@ def reload_model() -> ReloadResponse:
     except Exception as exc:
         log.error("перезагрузка не удалась, остаётся %s: %s", previous, exc)
         raise HTTPException(status_code=503, detail=f"Модель не перезагружена: {exc}") from exc
+    MODEL_LOADED.set(holder.loaded)
     return ReloadResponse(previous_version=previous, model_version=holder.version, details=holder.details())
 
 
 @app.post("/predict", response_model=Prediction, tags=["inference"])
 def predict(customer: Customer) -> Prediction:
-    return predict_many([customer])[0]
+    with observe("predict"):
+        return predict_many([customer])[0]
 
 
 @app.post("/predict/batch", response_model=BatchPrediction, tags=["inference"])
 def predict_batch(batch: BatchRequest) -> BatchPrediction:
-    items = predict_many(batch.items)
+    with observe("predict_batch"):
+        items = predict_many(batch.items)
     return BatchPrediction(items=items, count=len(items))
 
 
 @app.post("/explain", response_model=Explanation, tags=["inference"])
 def explain(customer: Customer) -> Explanation:
-    require_model()
-    row = to_frame([customer])
-    method, top = explain_row(holder.model, row)
-    return Explanation(
-        churn_probability=round(float(holder.model.predict_proba(row)[0, 1]), 6),
-        method=method,
-        note=NOTES[method],
-        top_features=[Contribution(feature=f, contribution=v) for f, v in top],
-        model_version=holder.version,
-    )
+    with observe("explain"):
+        require_model()
+        row = to_frame([customer])
+        method, top = explain_row(holder.model, row)
+        return Explanation(
+            churn_probability=round(float(holder.model.predict_proba(row)[0, 1]), 6),
+            method=method,
+            note=NOTES[method],
+            top_features=[Contribution(feature=f, contribution=v) for f, v in top],
+            model_version=holder.version,
+        )

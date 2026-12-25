@@ -1,0 +1,64 @@
+groups:
+  - name: churn-service
+    rules:
+      - alert: ApiDown
+        expr: up{job="churn-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Сервис предсказаний недоступен"
+          action: "docker compose ps api, docker compose logs api, затем up -d api. Runbook: ApiDown"
+
+      - alert: ModelNotLoaded
+        expr: model_loaded == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Процесс жив, но модель не загружена"
+          action: "Проверить доступность MLflow Registry и наличие models/model.joblib. Runbook: ModelNotLoaded"
+
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(prediction_requests_total{status="error"}[5m]))
+            / clamp_min(sum(rate(prediction_requests_total[5m])), 0.001) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Больше 5 % запросов завершаются ошибкой"
+          action: "Найти ошибки в логах по X-Request-ID, проверить последний релиз и промоут модели. Runbook: HighErrorRate"
+
+      - alert: HighLatencyP95
+        expr: histogram_quantile(0.95, sum(rate(prediction_latency_seconds_bucket[5m])) by (le)) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "p95 latency превысил 500 мс"
+          action: "Смотреть размер батчей и загрузку CPU контейнера. Runbook: HighLatencyP95"
+
+      - alert: ErrorBudgetBurningFast
+        expr: |
+          (1 - (
+            sum(rate(prediction_latency_seconds_bucket{endpoint="predict",le="0.3"}[1h]))
+            / sum(rate(prediction_latency_seconds_count{endpoint="predict"}[1h]))
+          )) > 0.01 * 14
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Бюджет ошибок расходуется в 14 раз быстрее нормы"
+          action: "При таком темпе месячный бюджет кончится за двое суток. Смотреть дашборд latency. Runbook: ErrorBudgetBurningFast"
+
+      - alert: PredictionDistributionShift
+        expr: |
+          histogram_quantile(0.5, sum(rate(prediction_probability_bucket[30m])) by (le)) > 0.22
+            and sum(increase(prediction_probability_count[30m])) > 200
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Медиана предсказаний выросла: при обучении 0.15, на дрейфовых данных 0.27"
+          action: "Запустить make drift на свежих данных. Runbook: Обнаружен дрейф"
