@@ -129,7 +129,7 @@ def log_figures(result: TrainResult, threshold: float) -> None:
     plt.close(fig)
 
 
-def log_to_mlflow(params: dict[str, Any], result: TrainResult) -> None:
+def log_to_mlflow(params: dict[str, Any], result: TrainResult, register: bool = False) -> None:
     import mlflow
     import mlflow.sklearn
 
@@ -151,6 +151,7 @@ def log_to_mlflow(params: dict[str, Any], result: TrainResult) -> None:
             result.pipe,
             artifact_path="model",
             input_example=result.input_example,
+            registered_model_name=cfg["registered_model_name"] if register else None,
         )
 
 
@@ -176,7 +177,7 @@ def main() -> None:
     log.info("%s: %s", meta["model"], {k: round(v, 4) for k, v in result.metrics.items()})
 
     if params["mlflow"]["enabled"] and not args.no_mlflow:
-        log_to_mlflow(params, result)
+        log_to_mlflow(params, result, register=True)
 
 
 if __name__ == "__main__":

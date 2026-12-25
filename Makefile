@@ -1,6 +1,6 @@
 # Будет расти по ходу курса. Правило: команду, которую приходится
 # вспоминать по истории терминала, оформляем целью здесь.
-.PHONY: help install check data prepare train eval test lint pipeline mlflow experiments threshold leaderboard
+.PHONY: help install check data prepare train eval test lint pipeline mlflow experiments threshold leaderboard promote
 
 PY := python
 
@@ -46,3 +46,6 @@ threshold:       ## Подобрать порог классификации п�
 
 leaderboard:     ## Собрать таблицу лидеров из MLflow
 	$(PY) -m scripts.leaderboard
+
+promote:         ## Промоутнуть последнюю версию, если она лучше чемпиона
+	$(PY) -m scripts.promote
