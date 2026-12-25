@@ -10,6 +10,7 @@ docker compose -f gitlab/docker-compose.yml up -d
 python -m scripts.setup_gitlab                # после первого старта, 3–5 минут
 git remote add gitlab http://localhost:8929/root/churn-mlops.git
 git push gitlab main
+python -m scripts.setup_gitlab --protect      # после первого push
 ```
 
 GitLab: http://localhost:8929, вход `root`, пароль в `gitlab/.env`. Реестр образов: `localhost:5050`.
