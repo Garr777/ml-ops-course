@@ -1,4 +1,3 @@
-# Единственное место, где живут числа и пути проекта.
 seed: 42
 
 data:
@@ -8,7 +7,6 @@ data:
   test_size: 0.2
   val_size: 0.1
 
-# customer_id сюда не входит: это идентификатор, а не признак.
 features:
   numeric:
     - tenure_months
@@ -24,7 +22,6 @@ features:
     - has_tech_support
     - is_senior
 
-# train.model выбирает алгоритм, гиперпараметры лежат в секции с его именем.
 train:
   model: logreg
   logreg:
@@ -40,7 +37,7 @@ train:
     max_depth: 3
 
 evaluate:
-  threshold: 0.26  # подобран по валидации: make threshold, обоснование в reports/EXPERIMENTS.md
+  threshold: 0.26  # max F1 на val
   min_roc_auc: 0.75
 
 validate:
@@ -49,8 +46,6 @@ validate:
   target_rate: [0.05, 0.60]
   tenure_range: [0, 200]
 
-# Порт 5001: 5000 часто занят (AirPlay на macOS, локальный docker registry).
-# Переменная окружения MLFLOW_TRACKING_URI важнее этого значения.
 mlflow:
   enabled: true
   tracking_uri: http://localhost:5001

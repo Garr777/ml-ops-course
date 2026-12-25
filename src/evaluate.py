@@ -1,9 +1,3 @@
-"""Стадия evaluate: метрики на отложенном тесте и порог качества.
-
-Завершается с кодом 1, если ROC-AUC ниже evaluate.min_roc_auc: деградация
-модели — такой же повод остановить CI, как упавший тест.
-"""
-
 from __future__ import annotations
 
 import sys
@@ -19,7 +13,6 @@ from src.train import compute_metrics
 log = setup_logging()
 
 
-# 200 точек хватает для графика и не раздувает JSON в Git.
 ROC_POINTS = 200
 
 

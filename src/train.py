@@ -1,10 +1,3 @@
-"""Стадия train: train/val -> models/model.joblib и reports/train_metrics.json.
-
-Запуск:
-    python -m src.train               # с логированием в MLflow
-    python -m src.train --no-mlflow   # так запускают dvc repro и CI
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -53,7 +46,6 @@ class TrainResult:
 
 
 def build_model(params: dict[str, Any]):
-    """Модель по имени из params["train"]["model"] с гиперпараметрами из одноимённой секции."""
     name = params["train"]["model"]
     if name not in MODELS:
         raise ValueError(f"неизвестная модель {name!r}, доступны: {sorted(MODELS)}")
@@ -70,7 +62,6 @@ def build_pipeline(params: dict[str, Any]) -> Pipeline:
 
 
 def git_sha() -> str:
-    """Короткий хеш текущего коммита. В копии без .git обучение падать не должно."""
     try:
         out = subprocess.run(
             ["git", "rev-parse", "--short", "HEAD"],
@@ -85,7 +76,6 @@ def git_sha() -> str:
 
 
 def data_md5(path: str = "data/raw/churn.csv") -> str:
-    """Хеш сырых данных из dvc.lock: git sha не меняется, если данные подменили без коммита."""
     try:
         with open(resolve("dvc.lock"), encoding="utf-8") as f:
             lock = yaml.safe_load(f)
@@ -106,8 +96,6 @@ def compute_metrics(y_true, proba, threshold: float) -> dict[str, float]:
 
 
 def fit(params: dict[str, Any]) -> TrainResult:
-    """Обучение и метрики на валидации. На диск ничего не пишет."""
-    # Страховка: сами модели получают random_state явно.
     np.random.seed(params["seed"])
     processed = resolve(params["data"]["processed_dir"])
     train_df = pd.read_csv(processed / "train.csv")
@@ -124,7 +112,7 @@ def fit(params: dict[str, Any]) -> TrainResult:
 def log_figures(result: TrainResult, threshold: float) -> None:
     import matplotlib
 
-    matplotlib.use("Agg")  # без этого упадёт в среде без дисплея
+    matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     import mlflow
     from sklearn.metrics import ConfusionMatrixDisplay, RocCurveDisplay
@@ -142,7 +130,6 @@ def log_figures(result: TrainResult, threshold: float) -> None:
 
 
 def log_to_mlflow(params: dict[str, Any], result: TrainResult) -> None:
-    # Импорт внутри функции: обучение работает и там, где MLflow не установлен.
     import mlflow
     import mlflow.sklearn
 

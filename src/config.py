@@ -40,16 +40,10 @@ def feature_columns(params: dict[str, Any]) -> list:
 
 
 def tracking_uri(params: dict[str, Any]) -> str:
-    """Адрес MLflow: в compose его задаёт окружение, локально — params.yaml."""
     return os.getenv("MLFLOW_TRACKING_URI") or params["mlflow"]["tracking_uri"]
 
 
 def save_json(payload: Any, relative: str) -> Path:
-    """Единый формат отчётов: отступы и перевод строки в конце файла.
-
-    Кириллица экранируется намеренно: файл, где её много, DVC принимает
-    за бинарный и отказывается использовать как metrics.
-    """
     path = resolve(relative)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")

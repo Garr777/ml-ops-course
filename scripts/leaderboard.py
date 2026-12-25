@@ -1,5 +1,3 @@
-"""Собрать reports/LEADERBOARD.md из MLflow: топ-5 прогонов по ROC-AUC на валидации."""
-
 from __future__ import annotations
 
 import mlflow
@@ -17,7 +15,6 @@ SERVICE_PARAMS = {"model", "seed", "threshold"}
 
 
 def champion(cfg: dict):
-    """Версия модели под алиасом @champion или None, если реестр пуст."""
     try:
         return MlflowClient().get_model_version_by_alias(cfg["registered_model_name"], "champion")
     except MlflowException:
@@ -25,7 +22,6 @@ def champion(cfg: dict):
 
 
 def cell(row: pd.Series, column: str) -> str:
-    """Дыра в отчёте должна быть видна: прогон без git_sha невоспроизводим."""
     value = row.get(column)
     return MISSING if value is None or pd.isna(value) or value == "unknown" else str(value)
 
@@ -53,7 +49,6 @@ def main() -> None:
     current = champion(cfg)
     champ_id = current.run_id if current else None
     top = runs.head(TOP)
-    # Чемпион обязан быть в отчёте, даже если по метрике он не в топ-5.
     if champ_id and champ_id not in set(top.run_id):
         top = pd.concat([top, runs[runs.run_id == champ_id]])
 

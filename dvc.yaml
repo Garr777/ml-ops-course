@@ -38,11 +38,9 @@ stages:
     cmd: python -m src.train --no-mlflow
     deps:
       - src/train.py
-      # Без features.py DVC не заметит смену препроцессора и оставит старую модель.
       - src/features.py
       - data/processed/train.csv
       - data/processed/val.csv
-      # Обучение не стартует, пока валидация не прошла.
       - reports/validation.json
     params:
       - seed
