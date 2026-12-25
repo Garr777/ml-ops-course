@@ -39,12 +39,11 @@ def feature_columns(params: dict[str, Any]) -> list:
     return list(f["numeric"]) + list(f["categorical"]) + list(f["binary"])
 
 
-def save_json(payload: Any, relative: str) -> Path:
-    """Единый формат отчётов: отступы и перевод строки в конце файла.
+def tracking_uri(params: dict[str, Any]) -> str:
+    return os.getenv("MLFLOW_TRACKING_URI") or params["mlflow"]["tracking_uri"]
 
-    Кириллица экранируется намеренно: файл, где её много, DVC принимает
-    за бинарный и отказывается использовать как metrics.
-    """
+
+def save_json(payload: Any, relative: str) -> Path:
     path = resolve(relative)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")

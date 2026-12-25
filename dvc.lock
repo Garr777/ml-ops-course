@@ -25,8 +25,8 @@ stages:
       size: 1408863
     - path: src/data/prepare.py
       hash: md5
-      md5: 1386958930ca8944e12f2a900c7c4307
-      size: 2166
+      md5: bc2f5bdfbd5d5a375ca6118c34d1955d
+      size: 1372
     params:
       params.yaml:
         data.test_size: 0.2
@@ -54,8 +54,8 @@ stages:
       size: 986893
     - path: src/data/validate.py
       hash: md5
-      md5: 1df062c14bd6ab5d055d171bf6e1f9e2
-      size: 1930
+      md5: e10f6f58b95a09fccc3a5014206ae57e
+      size: 1680
     params:
       params.yaml:
         validate:
@@ -73,7 +73,7 @@ stages:
       md5: bf52276fd38c028aa69f755efb4e29cf
       size: 720
   train:
-    cmd: python -m src.train
+    cmd: python -m src.train --no-mlflow
     deps:
     - path: data/processed/train.csv
       hash: md5
@@ -89,15 +89,15 @@ stages:
       size: 720
     - path: src/features.py
       hash: md5
-      md5: 559c964c3b610fefa0d087cccdbbc97e
-      size: 1438
+      md5: 545bc413dfc672dbc0efb4cf0cb8878f
+      size: 916
     - path: src/train.py
       hash: md5
-      md5: 123b71b4b0fc0343909a4215f57fc29f
-      size: 3410
+      md5: 1b86c792a00b85e9b6223771fe42d3b9
+      size: 5622
     params:
       params.yaml:
-        evaluate.threshold: 0.5
+        evaluate.threshold: 0.26
         features:
           numeric:
           - tenure_months
@@ -133,12 +133,12 @@ stages:
       size: 5690
     - path: models/model_meta.json
       hash: md5
-      md5: f838e1bf5e6ba4861fbde9023e3bc508
-      size: 429
+      md5: 93299a93a4ca25846e49bb23690f5e86
+      size: 428
     - path: reports/train_metrics.json
       hash: md5
-      md5: 8cbe5f79b9b0c5488669d010ff562ee3
-      size: 96
+      md5: 71732e12638022d26c2c7122e9b9c1a7
+      size: 95
   evaluate:
     cmd: python -m src.evaluate
     deps:
@@ -152,12 +152,12 @@ stages:
       size: 5690
     - path: src/evaluate.py
       hash: md5
-      md5: b59b471d8a743bb71822d4fe27983b17
-      size: 1979
+      md5: 604b65e64c3fdd52b2bf9e1e61ba6426
+      size: 1559
     params:
       params.yaml:
         evaluate:
-          threshold: 0.5
+          threshold: 0.26
           min_roc_auc: 0.75
         features:
           numeric:
@@ -176,8 +176,8 @@ stages:
     outs:
     - path: reports/eval_metrics.json
       hash: md5
-      md5: 7e9709505f61f9ebf4da0442a87551b6
-      size: 182
+      md5: b976b817fcb19a1cf51ef02128ee5baf
+      size: 183
     - path: reports/roc.json
       hash: md5
       md5: b7056ec4538320376cf6fbde5d1a6d82

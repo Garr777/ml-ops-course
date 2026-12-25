@@ -43,5 +43,4 @@ mlflow.db
 .vscode/
 .DS_Store
 
-# Сгенерированные графики DVC
 /dvc_plots/
