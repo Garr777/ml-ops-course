@@ -20,6 +20,6 @@ ignore = [
 testpaths = ["tests"]
 addopts = "-q --strict-markers"
 markers = [
-    "slow: тесты, требующие обучения модели",
+    "slow: тесты дольше секунды",
     "integration: тесты, требующие поднятого стенда",
 ]
