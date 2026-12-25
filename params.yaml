@@ -26,17 +26,17 @@ features:
 
 # train.model выбирает алгоритм, гиперпараметры лежат в секции с его именем.
 train:
-  model: gradient_boosting
+  model: random_forest
   logreg:
     C: 1.0
     max_iter: 1000
   random_forest:
     n_estimators: 300
-    max_depth: 12
-    min_samples_leaf: 5
+    max_depth: 8
+    min_samples_leaf: 20
   gradient_boosting:
     n_estimators: 200
-    learning_rate: 0.1
+    learning_rate: 0.05
     max_depth: 3
 
 evaluate:
