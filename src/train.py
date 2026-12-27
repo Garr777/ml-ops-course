@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import platform
 import subprocess
 from dataclasses import dataclass
@@ -72,7 +73,7 @@ def git_sha() -> str:
         )
         return out.stdout.strip()
     except Exception:
-        return "unknown"
+        return os.getenv("GIT_SHA", "unknown")
 
 
 def data_md5(path: str = "data/raw/churn.csv") -> str:
@@ -184,7 +185,13 @@ def main() -> None:
     log.info("%s: %s", meta["model"], {k: round(v, 4) for k, v in result.metrics.items()})
 
     if params["mlflow"]["enabled"] and not args.no_mlflow:
-        log_to_mlflow(params, result, register=True)
+        os.environ.setdefault("MLFLOW_HTTP_REQUEST_MAX_RETRIES", "1")
+        from mlflow.exceptions import MlflowException
+
+        try:
+            log_to_mlflow(params, result, register=True)
+        except MlflowException as exc:
+            log.warning("модель сохранена, но в MLflow не записана: %s", str(exc)[:200])
 
 
 if __name__ == "__main__":

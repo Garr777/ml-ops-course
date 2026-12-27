@@ -34,14 +34,16 @@ flowchart LR
 docker run -p 8000:8000 ghcr.io/ВАШ_ЛОГИН/ВАШ_РЕПО:1.0.0
 ```
 
-Полный стенд из репозитория:
+Полный стенд из репозитория, одной командой, нужен только Docker:
 
 ```bash
-dvc pull                                                  # данные и модель, см. «Данные»
 docker compose -f docker/docker-compose.yml up -d
 curl -s localhost:8000/health
 curl -s -X POST localhost:8000/predict -H 'Content-Type: application/json' -d @examples/request.json
 ```
+
+Если модели в `models/` нет, образ обучит её сам при сборке: данные генерируются по сиду. Готовую модель можно
+заранее получить через `dvc pull` или `dvc repro`, см. «Данные».
 
 На чистом стенде реестр пуст, и сервис отвечает локальной моделью (`local:…`). Чтобы наполнить MLflow и
 перейти на реестр: `make experiments && make train && make promote`, затем `curl -X POST localhost:8000/reload`.
@@ -173,6 +175,10 @@ dvc repro      # или make pipeline
 | multi-stage | 604 МБ |
 | без тестов библиотек и лишнего байткода | **489 МБ** |
 
+На новых установках Docker 29 `docker images` покажет около 690 МБ: хранилище containerd прибавляет к
+распакованным файлам их сжатую копию (157 МБ, столько и скачивается) и иначе считает место на диске. Поэтому
+`scripts/check_image.sh` измеряет сами файлы внутри образа, и результат не зависит от версии Docker.
+
 Контекст сборки благодаря `.dockerignore` — около 90 КБ вместо 1,3 ГБ (почти всё это `.venv`): собирать
 быстрее, и в образ не попадут `.env` и данные.
 
@@ -212,7 +218,7 @@ glibc сервис с внешними данными тоже не исполь
 python3.11 -m venv .venv && source .venv/bin/activate
 make install && pre-commit install
 make help            # все команды
-make test            # 64 теста, около 10 секунд
+make test            # 65 тестов, около 10 секунд
 ```
 
 Работа идёт через ветки и merge request, `main` защищён. Проверки описаны дважды: в `.github/workflows` для

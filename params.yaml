@@ -59,6 +59,7 @@ service:
   model_alias: champion
   challenger_alias: challenger
   model_path: models/model.joblib
+  builtin_model_path: builtin_model/model.joblib
 
 promotion:
   min_gain: 0.005

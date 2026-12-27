@@ -49,3 +49,12 @@ def test_local_model_with_other_features_is_rejected(local_params):
     local_params["features"]["binary"].append("fake_feature")
     with pytest.raises(SignatureMismatch, match="fake_feature"):
         ModelHolder().load()
+
+
+def test_empty_models_dir_falls_back_to_builtin_model(local_params, tmp_path):
+    local_params["mlflow"]["enabled"] = False
+    local_params["service"]["builtin_model_path"] = local_params["service"]["model_path"]
+    local_params["service"]["model_path"] = str(tmp_path / "empty" / "model.joblib")
+    holder = ModelHolder()
+    holder.load()
+    assert holder.loaded
