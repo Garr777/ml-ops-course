@@ -5,7 +5,7 @@ IMAGE="$1"
 MAX_MB="${MAX_IMAGE_MB:-500}"
 NAME="image-check-$$"
 
-MB=$(($(docker image inspect "$IMAGE" --format='{{.Size}}') / 1024 / 1024))
+MB=$(docker run --rm --user 0 "$IMAGE" du -sxm / | cut -f1)
 echo "размер образа: ${MB} МБ"
 [ "$MB" -lt "$MAX_MB" ] || { echo "образ вырос больше ${MAX_MB} МБ"; exit 1; }
 
