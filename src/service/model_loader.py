@@ -125,6 +125,8 @@ class ModelHolder:
 
     def _load_local(self, params: dict[str, Any]) -> None:
         path = resolve(params["service"]["model_path"])
+        if not path.exists():
+            path = resolve(params["service"]["builtin_model_path"])
         meta_path = path.with_name("model_meta.json")
         meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
         if "features" in meta:

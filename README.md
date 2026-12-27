@@ -34,14 +34,16 @@ flowchart LR
 docker run -p 8000:8000 ghcr.io/ВАШ_ЛОГИН/ВАШ_РЕПО:1.0.0
 ```
 
-Полный стенд из репозитория:
+Полный стенд из репозитория, одной командой, нужен только Docker:
 
 ```bash
-dvc pull                                                  # данные и модель, см. «Данные»
 docker compose -f docker/docker-compose.yml up -d
 curl -s localhost:8000/health
 curl -s -X POST localhost:8000/predict -H 'Content-Type: application/json' -d @examples/request.json
 ```
+
+Если модели в `models/` нет, образ обучит её сам при сборке: данные генерируются по сиду. Готовую модель можно
+заранее получить через `dvc pull` или `dvc repro`, см. «Данные».
 
 На чистом стенде реестр пуст, и сервис отвечает локальной моделью (`local:…`). Чтобы наполнить MLflow и
 перейти на реестр: `make experiments && make train && make promote`, затем `curl -X POST localhost:8000/reload`.
@@ -212,7 +214,7 @@ glibc сервис с внешними данными тоже не исполь
 python3.11 -m venv .venv && source .venv/bin/activate
 make install && pre-commit install
 make help            # все команды
-make test            # 64 теста, около 10 секунд
+make test            # 65 тестов, около 10 секунд
 ```
 
 Работа идёт через ветки и merge request, `main` защищён. Проверки описаны дважды: в `.github/workflows` для

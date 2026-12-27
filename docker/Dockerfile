@@ -9,6 +9,19 @@ RUN pip install --no-cache-dir --no-compile --prefix=/install -r requirements-se
     && find /install -type d -name tests -prune -exec rm -rf {} + \
     && PYTHONPATH=/install/lib/python3.11/site-packages python -c "import fastapi, httpx, mlflow.sklearn, pandas, prometheus_client, sklearn.ensemble, sklearn.linear_model, sklearn.compose, sklearn.impute, uvicorn"
 
+FROM builder AS model
+
+WORKDIR /app
+ENV PYTHONPATH=/install/lib/python3.11/site-packages GIT_SHA=docker-build
+COPY src/ ./src/
+COPY params.yaml ./params.yaml
+COPY models/ ./models/
+RUN test -f models/model.joblib || { \
+        python -m src.data.generate \
+        && python -m src.data.prepare \
+        && python -m src.train --no-mlflow \
+        && python -m src.evaluate; }
+
 FROM python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d AS runtime
 
 RUN useradd --create-home --uid 10001 appuser \
@@ -19,7 +32,8 @@ COPY --from=builder /install /usr/local
 
 COPY src/ ./src/
 COPY params.yaml ./params.yaml
-COPY models/ ./models/
+COPY --from=model /app/models/ ./models/
+COPY --from=model /app/models/ ./builtin_model/
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
