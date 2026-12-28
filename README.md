@@ -1,6 +1,6 @@
 # Churn MLOps — предсказание оттока клиентов
 
-![CI](https://github.com/ВАШ_ЛОГИН/ВАШ_РЕПО/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/Garr777/ml-ops-course/actions/workflows/ci.yml/badge.svg)
 
 ## Задача
 
@@ -31,7 +31,7 @@ flowchart LR
 Готовый образ, одна строка:
 
 ```bash
-docker run -p 8000:8000 ghcr.io/ВАШ_ЛОГИН/ВАШ_РЕПО:1.0.0
+docker run -p 8000:8000 ghcr.io/garr777/ml-ops-course:1.0.0
 ```
 
 Полный стенд из репозитория, одной командой, нужен только Docker:
